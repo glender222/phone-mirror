@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "default_frame": "auto",
+  "devices": [
+    {
+      "id": "honor-x8b",
+      "label": "Honor X8b",
+      "models": ["LLY-LX3", "LLY-LX1", "LLY-LX2"],
+      "screen": [1080, 2412],
+      "radius": 108,
+      "bezel": [22, 22, 22, 26],
+      "rail": 13,
+      "cutout": "pill",
+      "cutout_rect": [446, 0, 634, 105],
+      "buttons": [["r", 540, 165], ["r", 815, 315]],
+      "body_inset": 8,
+      "body_radius": 0,
+      "rugged": false,
+      "colours": {
+        "midnight": [[92, 95, 102], [28, 29, 33], [6, 6, 8]],
+        "titanium": [[196, 198, 202], [122, 124, 130], [8, 8, 10]],
+        "green": [[84, 138, 122], [32, 68, 58], [6, 8, 8]]
+      }
+    },
+    {
+      "id": "classic",
+      "label": "Pixel / Classic (punch-hole)",
+      "models": [],
+      "screen": [1080, 2400],
+      "radius": 96,
+      "bezel": [28, 28, 28, 28],
+      "rail": 14,
+      "cutout": "punch",
+      "buttons": [["r", 520, 170], ["r", 800, 300]],
+      "body_inset": 8,
+      "body_radius": 0,
+      "rugged": false,
+      "colours": {
+        "obsidian": [[92, 95, 102], [28, 29, 33], [6, 6, 8]],
+        "porcelain": [[236, 236, 232], [170, 170, 166], [14, 14, 16]],
+        "hazel": [[176, 168, 140], [96, 90, 70], [8, 8, 8]]
+      }
+    },
+    {
+      "id": "island",
+      "label": "Island (cápsula)",
+      "models": [],
+      "screen": [1080, 2340],
+      "radius": 120,
+      "bezel": [22, 22, 22, 22],
+      "rail": 14,
+      "cutout": "island",
+      "buttons": [["l", 360, 80], ["l", 480, 150], ["l", 670, 150], ["r", 560, 230]],
+      "body_inset": 8,
+      "body_radius": 0,
+      "rugged": false,
+      "colours": {
+        "titanium": [[164, 156, 144], [92, 86, 78], [6, 6, 8]],
+        "black": [[86, 88, 92], [30, 31, 34], [0, 0, 0]]
+      }
+    },
+    {
+      "id": "notch",
+      "label": "Notch",
+      "models": [],
+      "screen": [1080, 2340],
+      "radius": 88,
+      "bezel": [26, 26, 26, 26],
+      "rail": 14,
+      "cutout": "notch",
+      "buttons": [["l", 420, 110], ["l", 580, 170], ["l", 780, 170], ["r", 640, 250]],
+      "body_inset": 8,
+      "body_radius": 0,
+      "rugged": false,
+      "colours": {
+        "graphite": [[122, 124, 130], [40, 41, 46], [0, 0, 0]],
+        "silver": [[228, 230, 232], [176, 178, 182], [8, 8, 10]]
+      }
+    },
+    {
+      "id": "flat",
+      "label": "Flat (bordes rectos)",
+      "models": [],
+      "screen": [1080, 2340],
+      "radius": 34,
+      "bezel": [22, 22, 22, 22],
+      "rail": 12,
+      "cutout": "punch",
+      "buttons": [["r", 520, 140], ["r", 720, 240]],
+      "body_inset": 8,
+      "body_radius": 58,
+      "rugged": false,
+      "colours": {
+        "slate": [[142, 148, 156], [60, 64, 72], [4, 4, 6]],
+        "sage": [[178, 198, 172], [98, 116, 94], [6, 8, 6]]
+      }
+    },
+    {
+      "id": "drop",
+      "label": "Drop (gota)",
+      "models": [],
+      "screen": [1080, 2340],
+      "radius": 56,
+      "bezel": [30, 56, 30, 70],
+      "rail": 14,
+      "cutout": "drop",
+      "buttons": [["r", 520, 170], ["r", 800, 300]],
+      "body_inset": 8,
+      "body_radius": 0,
+      "rugged": false,
+      "colours": {
+        "midnight": [[76, 92, 136], [26, 32, 56], [4, 4, 8]],
+        "coral": [[238, 154, 138], [172, 94, 86], [8, 6, 6]]
+      }
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet 5:8",
+      "models": [],
+      "screen": [1600, 2560],
+      "radius": 34,
+      "bezel": [70, 70, 70, 70],
+      "rail": 16,
+      "cutout": "tablet",
+      "buttons": [["r", 300, 120], ["r", 460, 120]],
+      "body_inset": 8,
+      "body_radius": 84,
+      "rugged": false,
+      "colours": {
+        "space": [[112, 114, 120], [42, 44, 48], [6, 6, 8]],
+        "silver": [[226, 228, 230], [176, 178, 182], [12, 12, 14]]
+      }
+    },
+    {
+      "id": "fold",
+      "label": "Fold (plegable)",
+      "models": [],
+      "screen": [1812, 2176],
+      "radius": 52,
+      "bezel": [30, 30, 30, 30],
+      "rail": 14,
+      "cutout": "fold",
+      "buttons": [["r", 520, 150], ["r", 740, 260]],
+      "body_inset": 8,
+      "body_radius": 76,
+      "rugged": false,
+      "colours": {
+        "black": [[82, 82, 88], [28, 28, 32], [0, 0, 0]],
+        "cream": [[232, 224, 208], [178, 168, 148], [8, 8, 8]]
+      }
+    },
+    {
+      "id": "flip",
+      "label": "Flip",
+      "models": [],
+      "screen": [1080, 2640],
+      "radius": 70,
+      "bezel": [24, 24, 24, 24],
+      "rail": 12,
+      "cutout": "flip",
+      "buttons": [["r", 700, 130], ["r", 900, 260]],
+      "body_inset": 8,
+      "body_radius": 96,
+      "rugged": false,
+      "colours": {
+        "lilac": [[198, 178, 226], [132, 110, 166], [4, 4, 6]],
+        "black": [[88, 88, 94], [30, 30, 34], [0, 0, 0]]
+      }
+    },
+    {
+      "id": "rugged",
+      "label": "Rugged (bumper)",
+      "models": [],
+      "screen": [1080, 2160],
+      "radius": 22,
+      "bezel": [46, 120, 46, 150],
+      "rail": 34,
+      "cutout": "rugged-top",
+      "buttons": [["r", 420, 150], ["r", 640, 260]],
+      "body_inset": 8,
+      "body_radius": 96,
+      "rugged": true,
+      "colours": {
+        "orange": [[236, 126, 34], [150, 72, 12], [6, 6, 8]],
+        "olive": [[126, 138, 90], [70, 80, 48], [6, 6, 8]]
+      }
+    }
+  ]
+}
