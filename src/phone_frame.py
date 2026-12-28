@@ -40,7 +40,7 @@ BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 import make_frames as mf  # noqa: E402
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 CONFIG_DIR = Path(os.path.expanduser("~/.config/phone-mirror"))
 SETTINGS_PATH = CONFIG_DIR / "settings.json"
 PICTURES_DIR = Path(os.path.expanduser("~/Pictures/phone-mirror"))
@@ -87,6 +87,13 @@ def save_settings(data: dict[str, object]) -> None:
 SHAPE_BOUNDING = 0
 SHAPE_SET = 0
 UNSORTED = 0
+XA_ATOM = 4
+CLIENT_MESSAGE = 33
+SUBSTRUCTURE_REDIRECT_MASK = 1 << 20
+SUBSTRUCTURE_NOTIFY_MASK = 1 << 19
+NET_WM_STATE_REMOVE = 0
+NET_WM_STATE_ADD = 1
+ICONIC_STATE = 3
 
 
 class XRectangle(ctypes.Structure):
@@ -95,6 +102,20 @@ class XRectangle(ctypes.Structure):
         ("y", ctypes.c_short),
         ("width", ctypes.c_ushort),
         ("height", ctypes.c_ushort),
+    ]
+
+
+class XClientMessageEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int),
+        ("serial", ctypes.c_ulong),
+        ("send_event", ctypes.c_int),
+        ("display", ctypes.c_void_p),
+        ("window", ctypes.c_ulong),
+        ("message_type", ctypes.c_ulong),
+        ("format", ctypes.c_int),
+        ("data", ctypes.c_long * 5),
+        ("_pad", ctypes.c_long * 12),
     ]
 
 
@@ -141,6 +162,18 @@ class X11Bridge:
         self.x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
         self.x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
         self.x11.XDefaultRootWindow.restype = ctypes.c_ulong
+        self.x11.XDefaultScreen.argtypes = [ctypes.c_void_p]
+        self.x11.XDefaultScreen.restype = ctypes.c_int
+        self.x11.XIconifyWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int]
+        self.x11.XIconifyWindow.restype = ctypes.c_int
+        self.x11.XSendEvent.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_ulong,
+            ctypes.c_int,
+            ctypes.c_long,
+            ctypes.c_void_p,
+        ]
+        self.x11.XSendEvent.restype = ctypes.c_int
         self.x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
         self.x11.XInternAtom.restype = ctypes.c_ulong
         self.x11.XQueryTree.argtypes = [
@@ -228,10 +261,15 @@ class X11Bridge:
         if not self.dpy:
             raise RuntimeError("No se pudo abrir la sesión X11 (DISPLAY no válido).")
         self.root = self.x11.XDefaultRootWindow(self.dpy)
+        self.screen = self.x11.XDefaultScreen(self.dpy)
         self.net_wm_name = self.x11.XInternAtom(self.dpy, b"_NET_WM_NAME", 0)
         self.utf8_string = self.x11.XInternAtom(self.dpy, b"UTF8_STRING", 0)
         self.wm_class = self.x11.XInternAtom(self.dpy, b"WM_CLASS", 0)
         self.string_atom = self.x11.XInternAtom(self.dpy, b"STRING", 0)
+        self.net_wm_state = self.x11.XInternAtom(self.dpy, b"_NET_WM_STATE", 0)
+        self.net_wm_state_above = self.x11.XInternAtom(self.dpy, b"_NET_WM_STATE_ABOVE", 0)
+        self.net_wm_state_hidden = self.x11.XInternAtom(self.dpy, b"_NET_WM_STATE_HIDDEN", 0)
+        self.wm_state = self.x11.XInternAtom(self.dpy, b"WM_STATE", 0)
 
     def close(self) -> None:
         if self.dpy:
@@ -287,6 +325,39 @@ class X11Bridge:
                     self.x11.XFree(children)
         return None
 
+    def is_window_hidden(self, xid: int) -> bool:
+        at = ctypes.c_ulong()
+        af = ctypes.c_int()
+        ni = ctypes.c_ulong()
+        ba = ctypes.c_ulong()
+        prop = ctypes.c_void_p()
+        rc = self.x11.XGetWindowProperty(
+            self.dpy, xid, self.net_wm_state, 0, 64, 0, XA_ATOM,
+            ctypes.byref(at), ctypes.byref(af), ctypes.byref(ni), ctypes.byref(ba), ctypes.byref(prop),
+        )
+        if rc == 0 and prop.value:
+            try:
+                if af.value == 32 and ni.value > 0:
+                    atoms = (ctypes.c_ulong * ni.value).from_address(prop.value)
+                    if self.net_wm_state_hidden in atoms:
+                        return True
+            finally:
+                self.x11.XFree(prop)
+
+        prop = ctypes.c_void_p()
+        rc = self.x11.XGetWindowProperty(
+            self.dpy, xid, self.wm_state, 0, 2, 0, self.wm_state,
+            ctypes.byref(at), ctypes.byref(af), ctypes.byref(ni), ctypes.byref(ba), ctypes.byref(prop),
+        )
+        if rc == 0 and prop.value:
+            try:
+                if af.value == 32 and ni.value >= 1:
+                    if ctypes.c_uint32.from_address(prop.value).value == ICONIC_STATE:
+                        return True
+            finally:
+                self.x11.XFree(prop)
+        return False
+
     def get_window_geometry_root(self, xid: int) -> tuple[int, int, int, int, bool] | None:
         attrs = XWindowAttributes()
         if not self.x11.XGetWindowAttributes(self.dpy, xid, ctypes.byref(attrs)):
@@ -297,7 +368,29 @@ class X11Bridge:
             self.dpy, xid, self.root, 0, 0, ctypes.byref(rx), ctypes.byref(ry), ctypes.byref(child)
         ):
             return None
-        return int(rx.value), int(ry.value), int(attrs.width), int(attrs.height), attrs.map_state == 2
+        visible = (attrs.map_state == 2) and (not self.is_window_hidden(xid))
+        return int(rx.value), int(ry.value), int(attrs.width), int(attrs.height), visible
+
+    def iconify_window(self, xid: int) -> None:
+        self.x11.XIconifyWindow(self.dpy, xid, self.screen)
+        self.x11.XSync(self.dpy, 0)
+
+    def set_always_on_top(self, xid: int, enabled: bool) -> None:
+        ev = XClientMessageEvent()
+        ev.type = CLIENT_MESSAGE
+        ev.send_event = 1
+        ev.display = self.dpy
+        ev.window = xid
+        ev.message_type = self.net_wm_state
+        ev.format = 32
+        ev.data[0] = NET_WM_STATE_ADD if enabled else NET_WM_STATE_REMOVE
+        ev.data[1] = self.net_wm_state_above
+        ev.data[2] = 0
+        ev.data[3] = 1
+        ev.data[4] = 0
+        mask = SUBSTRUCTURE_REDIRECT_MASK | SUBSTRUCTURE_NOTIFY_MASK
+        self.x11.XSendEvent(self.dpy, self.root, 0, mask, ctypes.byref(ev))
+        self.x11.XSync(self.dpy, 0)
 
     def move_window(self, xid: int, x: int, y: int) -> None:
         self.x11.XMoveWindow(self.dpy, xid, int(x), int(y))
@@ -678,6 +771,7 @@ TOOLBAR_BUTTONS = [
     ("rotate", "Rotar pantalla"),
     ("frame", "Cambiar modelo / marco"),
     ("more", "Más opciones"),
+    ("minimize", "Minimizar"),
     ("close", "Cerrar"),
 ]
 
@@ -873,6 +967,10 @@ class ToolbarWindow(Gtk.Window):
             for dx in (-4.8, 0.0, 4.8):
                 cr.arc(cx + dx, cy, 1.4, 0, 2 * math.pi)
                 cr.fill()
+        elif key == "minimize":
+            cr.move_to(cx - 5.0, cy)
+            cr.line_to(cx + 5.0, cy)
+            cr.stroke()
         elif key == "close":
             cr.move_to(cx - 4.2, cy - 4.2)
             cr.line_to(cx + 4.2, cy + 4.2)
@@ -1125,6 +1223,53 @@ class PhoneMirrorWindow(Gtk.Window):
         else:
             self.toolbar.hide()
 
+    def _minimize(self) -> None:
+        if self.scrcpy_xid is None:
+            return
+        self.hide()
+        self.toolbar.hide()
+        self.x11.iconify_window(self.scrcpy_xid)
+
+    def _toggle_always_on_top(self, enabled: bool) -> None:
+        if enabled == self.always_on_top:
+            return
+        self.always_on_top = enabled
+        self.settings["always_on_top"] = enabled
+        save_settings(self.settings)
+        self.set_keep_above(enabled)
+        self.toolbar.set_keep_above(enabled)
+        if self.scrcpy_xid is not None:
+            self.x11.set_always_on_top(self.scrcpy_xid, enabled)
+            gdk_win = self.get_window()
+            if isinstance(gdk_win, GdkX11.X11Window):
+                self.x11.raise_window(int(gdk_win.get_xid()))
+            if self.show_toolbar:
+                gdk_tb = self.toolbar.get_window()
+                if isinstance(gdk_tb, GdkX11.X11Window):
+                    self.x11.raise_window(int(gdk_tb.get_xid()))
+        self._show_toast("Siempre encima: activado" if enabled else "Siempre encima: desactivado")
+
+    def _restore_overlays(self, rx: int, ry: int) -> None:
+        self.show()
+        self.deiconify()
+        self.set_keep_above(self.always_on_top)
+        gdk_win = self.get_window()
+        if self.scrcpy_xid is not None and isinstance(gdk_win, GdkX11.X11Window):
+            ov_xid = int(gdk_win.get_xid())
+            self.x11.set_transient_for(ov_xid, self.scrcpy_xid)
+            self.x11.raise_window(ov_xid)
+        self._apply_input_shape()
+        if self.show_toolbar:
+            self.toolbar.show_all()
+            self.toolbar.deiconify()
+            self.toolbar.set_keep_above(self.always_on_top)
+            gdk_tb = self.toolbar.get_window()
+            if self.scrcpy_xid is not None and isinstance(gdk_tb, GdkX11.X11Window):
+                tb_xid = int(gdk_tb.get_xid())
+                self.x11.set_transient_for(tb_xid, self.scrcpy_xid)
+                self.x11.raise_window(tb_xid)
+        self._sync_positions(rx, ry)
+
     def _show_toast(self, text: str, open_path: str | None = None, duration_ms: int = 2400) -> None:
         toast = ToastWindow(text, open_path=open_path)
         if self.last_geom is not None:
@@ -1249,6 +1394,8 @@ class PhoneMirrorWindow(Gtk.Window):
             self._cycle_frame()
         elif key == "more":
             self._show_context_menu(event)
+        elif key == "minimize":
+            self._minimize()
         elif key == "close":
             self.close()
 
@@ -1305,6 +1452,11 @@ class PhoneMirrorWindow(Gtk.Window):
         tb_item.connect("toggled", lambda _w: self._toggle_toolbar())
         menu.append(tb_item)
 
+        top_item = Gtk.CheckMenuItem(label="Siempre encima")
+        top_item.set_active(self.always_on_top)
+        top_item.connect("toggled", lambda item: self._toggle_always_on_top(item.get_active()))
+        menu.append(top_item)
+
         menu.append(Gtk.SeparatorMenuItem())
 
         ss_item = Gtk.MenuItem(label="Captura con marco")
@@ -1334,6 +1486,10 @@ class PhoneMirrorWindow(Gtk.Window):
             lambda _w: self._show_toast("Basado en Handset frames (Apache-2.0) + scrcpy oficial"),
         )
         menu.append(about)
+
+        min_item = Gtk.MenuItem(label="Minimizar")
+        min_item.connect("activate", lambda _w: self._minimize())
+        menu.append(min_item)
 
         close_item = Gtk.MenuItem(label="Cerrar espejo")
         close_item.connect("activate", lambda _w: self.close())
@@ -1508,9 +1664,16 @@ class PhoneMirrorWindow(Gtk.Window):
                 self.toolbar.hide()
             return True
         if not self.get_visible():
-            self.show()
-        if self.show_toolbar and not self.toolbar.get_visible():
+            self._restore_overlays(rx, ry)
+        elif self.show_toolbar and not self.toolbar.get_visible():
             self.toolbar.show_all()
+            self.toolbar.set_keep_above(self.always_on_top)
+            gdk_tb = self.toolbar.get_window()
+            if isinstance(gdk_tb, GdkX11.X11Window):
+                tb_xid = int(gdk_tb.get_xid())
+                self.x11.set_transient_for(tb_xid, self.scrcpy_xid)
+                self.x11.raise_window(tb_xid)
+            self._sync_positions(rx, ry)
 
         if not self._dragging and (rx, ry, rw, rh) != self.last_geom:
             resized = self.last_geom is None or (rw, rh) != (self.last_geom[2], self.last_geom[3])

@@ -8,7 +8,7 @@ Cliente ligero estilo [Handset](https://github.com/davidamunga/handset) para esp
 - **Ultra ligero:** sin PNGs embebidas ni dependencias pesadas; cada marco se genera bajo demanda en caché (`~75 KB` por marco).
 - **Decodificación por hardware:** mantiene el rendimiento nativo de `scrcpy` (OpenGL + VA-API) sin hacer *reparenting* de la ventana SDL.
 - **Escalable a nuevos modelos:** catálogo declarativo en JSON (`devices.json` y `~/.config/phone-mirror/devices.json`), además de detección automática (`--frame auto`) mediante `ro.product.model` y `dumpsys display`.
-- **Controles completos estilo Handset:** barra lateral flotante tipo píldora (Atrás, Inicio, Recientes, Encendido, Volumen, Notificaciones, Captura con marco al portapapeles, Grabación MP4, Rotar, Cambiar marco, Abrir app, Cerrar).
+- **Controles completos estilo Handset:** barra lateral flotante tipo píldora (Atrás, Inicio, Recientes, Encendido, Volumen, Notificaciones, Captura con marco al portapapeles, Grabación MP4, Rotar, Cambiar marco, Abrir app, Minimizar `—`, Cerrar).
 
 ## Requisitos
 
@@ -69,7 +69,7 @@ phone-mirror --frame none        # Sin marco (solo pantalla redondeada)
 | `--version` | Muestra la versión de `phone-mirror` y del generador de marcos. |
 
 - **Mover el teléfono:** arrastra desde el bisel metálico; toda el área interior de la pantalla es *click-through* directo a `scrcpy`.
-- **Menú contextual:** clic derecho en el bisel o botón `···` de la barra lateral.
+- **Menú contextual:** clic derecho en el bisel o botón `···` de la barra lateral (incluye **Siempre encima** y **Minimizar**).
 
 ## Agregar o escalar a nuevos modelos
 
